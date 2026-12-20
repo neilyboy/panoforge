@@ -197,6 +197,7 @@ export default function App() {
     setError('');
     try {
       localStorage.setItem('panoforge.lumina', luminaBase);
+      setRoomSelection('');
       const rows = await api<any[]>(`/api/lumina/floorplans?base_url=${encodeURIComponent(luminaBase)}`);
       setFloorplans(rows);
       setLuminaStatus(`Found ${flattenRooms(rows).length} rooms in ${rows.length} floorplan${rows.length === 1 ? '' : 's'}`);
@@ -390,7 +391,12 @@ export default function App() {
                   <div className="lumina-grid">
                     <label className="field">
                       <span>Lumina base URL</span>
-                      <input value={luminaBase} onChange={(event) => setLuminaBase(event.target.value)} placeholder="http://lumina:8000" />
+                      <input value={luminaBase} onChange={(event) => {
+                        setLuminaBase(event.target.value);
+                        setFloorplans([]);
+                        setRoomSelection('');
+                        setLuminaStatus('');
+                      }} placeholder="http://lumina:8000" />
                     </label>
                     <button className="secondary" disabled={busy} onClick={() => void discoverRooms()}>Discover rooms</button>
                   </div>
