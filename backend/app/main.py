@@ -49,6 +49,15 @@ def safe_filename(name: str) -> str:
     return base or "frame.jpg"
 
 
+def next_frame_index(job: Job) -> int:
+    highest = -1
+    for frame in job.frames:
+        prefix = frame.filename.split("_", 1)[0]
+        if prefix.isdigit():
+            highest = max(highest, int(prefix))
+    return highest + 1
+
+
 def get_job_or_404(job_id: str) -> Job:
     try:
         return load_job(job_id)
@@ -101,7 +110,7 @@ async def upload_frames(job_id: str, files: list[UploadFile] = File(...)) -> Job
         raise HTTPException(409, "Frames cannot be changed while a stitch is queued or running")
     directory = job_dir(job.id) / "frames"
     directory.mkdir(parents=True, exist_ok=True)
-    next_index = len(job.frames)
+    next_index = next_frame_index(job)
     for upload in files:
         original = safe_filename(upload.filename or "frame.jpg")
         suffix = Path(original).suffix.lower()

@@ -44,6 +44,25 @@ def test_job_import_and_clear(client: TestClient):
     assert response.json()["frames"] == []
 
 
+def test_skipped_invalid_jpeg_does_not_cause_overwrite(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "Overwrite safety"})
+    job = response.json()
+    first = [
+        ("files", ("bad.jpg", b"not a jpeg", "image/jpeg")),
+        ("files", ("same.jpg", jpeg_bytes(), "image/jpeg")),
+    ]
+    response = client.post(f"/api/jobs/{job['id']}/frames", files=first)
+    assert response.status_code == 200
+    assert len(response.json()["frames"]) == 1
+
+    second = [("files", ("same.jpg", jpeg_bytes(color=(90, 20, 20)), "image/jpeg"))]
+    response = client.post(f"/api/jobs/{job['id']}/frames", files=second)
+    assert response.status_code == 200
+    filenames = [frame["filename"] for frame in response.json()["frames"]]
+    assert len(filenames) == 2
+    assert len(set(filenames)) == 2
+
+
 def test_blank_job_name_is_rejected(client: TestClient):
     response = client.post("/api/jobs", json={"name": "   "})
     assert response.status_code == 422
