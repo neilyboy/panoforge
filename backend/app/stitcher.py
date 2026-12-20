@@ -143,6 +143,7 @@ async def stitch_job(job_id: str) -> None:
             work.mkdir(parents=True, exist_ok=True)
             output.mkdir(parents=True, exist_ok=True)
             (directory / "work" / "pipeline.log").write_text("")
+            cleanup_remapped_frames(directory)
             frames = frame_paths(job)
             if len(frames) < 6:
                 raise PipelineFailure("at least 6 usable JPEG frames are required for a spherical stitch")
