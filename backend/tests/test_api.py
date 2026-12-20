@@ -63,6 +63,17 @@ def test_skipped_invalid_jpeg_does_not_cause_overwrite(client: TestClient):
     assert len(set(filenames)) == 2
 
 
+def test_truncated_jpeg_is_skipped(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "Truncated frame"})
+    job = response.json()
+    truncated = jpeg_bytes()[:900]
+    files = [("files", ("truncated.jpg", truncated, "image/jpeg"))]
+    response = client.post(f"/api/jobs/{job['id']}/frames", files=files)
+    assert response.status_code == 200
+    assert response.json()["frames"] == []
+    assert "unreadable JPEG" in response.json()["ignored_files"][0]
+
+
 def test_blank_job_name_is_rejected(client: TestClient):
     response = client.post("/api/jobs", json={"name": "   "})
     assert response.status_code == 422

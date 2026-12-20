@@ -134,6 +134,7 @@ async def upload_frames(job_id: str, files: list[UploadFile] = File(...)) -> Job
             width = height = None
             try:
                 with Image.open(destination) as image:
+                    image.load()
                     width, height = image.size
             except Exception:
                 destination.unlink(missing_ok=True)
