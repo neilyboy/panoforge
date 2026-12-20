@@ -111,6 +111,7 @@ async def upload_frames(job_id: str, files: list[UploadFile] = File(...)) -> Job
     directory = job_dir(job.id) / "frames"
     directory.mkdir(parents=True, exist_ok=True)
     next_index = next_frame_index(job)
+    added_frames = 0
     for upload in files:
         original = safe_filename(upload.filename or "frame.jpg")
         suffix = Path(original).suffix.lower()
@@ -141,15 +142,17 @@ async def upload_frames(job_id: str, files: list[UploadFile] = File(...)) -> Job
                 job.ignored_files.append(f"{original} (unreadable JPEG)")
                 continue
             job.frames.append(FrameInfo(filename=stored, width=width, height=height))
+            added_frames += 1
         except Exception:
             destination.unlink(missing_ok=True)
             raise
-    job.status = JobStatus.DRAFT
-    job.stage = "Frames imported"
-    job.progress = 0
-    job.outputs = {}
-    job.quality = {}
-    job.error = None
+    if added_frames:
+        job.status = JobStatus.DRAFT
+        job.stage = "Frames imported"
+        job.progress = 0
+        job.outputs = {}
+        job.quality = {}
+        job.error = None
     job.updated_at = utc_now()
     save_job(job)
     return job

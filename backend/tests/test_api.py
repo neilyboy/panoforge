@@ -7,6 +7,7 @@ from PIL import Image
 
 from app import storage
 from app.main import app
+from app.models import JobStatus
 
 
 @pytest.fixture()
@@ -72,6 +73,21 @@ def test_truncated_jpeg_is_skipped(client: TestClient):
     assert response.status_code == 200
     assert response.json()["frames"] == []
     assert "unreadable JPEG" in response.json()["ignored_files"][0]
+
+
+def test_raw_only_import_preserves_completed_output(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "Completed job"})
+    job = response.json()
+    stored = storage.load_job(job["id"])
+    stored.status = JobStatus.COMPLETED
+    stored.outputs = {"master": "/api/jobs/test/output/master.jpg"}
+    storage.save_job(stored)
+
+    files = [("files", ("scan.dng", b"raw", "application/octet-stream"))]
+    response = client.post(f"/api/jobs/{job['id']}/frames", files=files)
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert response.json()["outputs"]["master"].endswith("master.jpg")
 
 
 def test_blank_job_name_is_rejected(client: TestClient):
