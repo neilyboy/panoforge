@@ -229,6 +229,7 @@ async def stitch_job(job_id: str) -> None:
                 [
                     "enblend",
                     "--compression=deflate",
+                    "-f", f"{width}x{width // 2}+0+0",
                     "-o", "output/panorama.tif",
                     *[str(path.relative_to(directory)) for path in remapped],
                 ],
