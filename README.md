@@ -60,7 +60,7 @@ For best results, use full-resolution JPEG output. PanoForge currently stitches 
 
 PanoForge does not include household-specific hosts, room names, credentials, or provider configuration. Enter LAN service URLs in the browser at runtime. Uploaded frames remain in the configured data volume until the job is deleted.
 
-M1 has no built-in authentication. Run it only on a trusted LAN or behind an authenticated reverse proxy; do not expose the port directly to the internet.
+M1 has no built-in authentication. Run it only on a trusted LAN or behind an authenticated reverse proxy; do not expose the port directly to the internet. Lumina upload targets must resolve to loopback/private LAN addresses by default. If your Lumina instance uses a public hostname you control, explicitly permit it with a comma-separated `PANOFORGE_LUMINA_HOSTS` list.
 
 ## License
 
