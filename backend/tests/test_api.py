@@ -1,0 +1,65 @@
+from io import BytesIO
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from app import storage
+from app.main import app
+
+
+@pytest.fixture()
+def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(storage, "DATA_DIR", tmp_path / "data")
+    return TestClient(app)
+
+
+def jpeg_bytes(width=320, height=240, color=(20, 120, 80)) -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (width, height), color).save(buffer, "JPEG")
+    return buffer.getvalue()
+
+
+def test_job_import_and_clear(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "Kitchen", "settings": {"target_width": 4096, "strategy": "auto", "hfov": 67.5, "keep_tiff": False}})
+    assert response.status_code == 201
+    job = response.json()
+    assert job["status"] == "draft"
+
+    files = [
+        ("files", ("frame one.jpg", jpeg_bytes(), "image/jpeg")),
+        ("files", ("scan.dng", b"raw", "application/octet-stream")),
+    ]
+    response = client.post(f"/api/jobs/{job['id']}/frames", files=files)
+    assert response.status_code == 200
+    uploaded = response.json()
+    assert len(uploaded["frames"]) == 1
+    assert uploaded["frames"][0]["width"] == 320
+    assert len(uploaded["ignored_files"]) == 1
+    assert "DNG" in uploaded["ignored_files"][0]
+
+    response = client.delete(f"/api/jobs/{job['id']}/frames")
+    assert response.status_code == 200
+    assert response.json()["frames"] == []
+
+
+def test_blank_job_name_is_rejected(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "   "})
+    assert response.status_code == 422
+
+
+def test_missing_job_is_404(client: TestClient):
+    assert client.get("/api/jobs/nope").status_code == 404
+
+
+def test_output_path_is_strictly_whitelisted(client: TestClient):
+    response = client.post("/api/jobs", json={"name": "Output safety"})
+    job = response.json()
+    assert client.get(f"/api/jobs/{job['id']}/output/../job.json").status_code == 404
+    assert client.get(f"/api/jobs/{job['id']}/output/master.jpg").status_code == 404
+
+
+def test_lumina_rejects_embedded_credentials(client: TestClient):
+    response = client.get("/api/lumina/floorplans", params={"base_url": "http://user:pass@example.invalid"})
+    assert response.status_code == 400

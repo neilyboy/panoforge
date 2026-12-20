@@ -1,0 +1,11 @@
+services:
+  panoforge:
+    build: .
+    ports:
+      - "8090:8090"
+    volumes:
+      - panoforge-data:/data
+    restart: unless-stopped
+
+volumes:
+  panoforge-data:
