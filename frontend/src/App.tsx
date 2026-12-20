@@ -46,6 +46,8 @@ export default function App() {
   const [strategy, setStrategy] = useState<StitchStrategy>('auto');
   const [files, setFiles] = useState<FileList | null>(null);
   const [additionalFiles, setAdditionalFiles] = useState<FileList | null>(null);
+  const [createInputKey, setCreateInputKey] = useState(0);
+  const [additionalInputKey, setAdditionalInputKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -53,6 +55,7 @@ export default function App() {
   const [floorplans, setFloorplans] = useState<any[]>([]);
   const [roomSelection, setRoomSelection] = useState('');
   const [luminaStatus, setLuminaStatus] = useState('');
+  const [luminaError, setLuminaError] = useState('');
 
   const rooms = useMemo(() => flattenRooms(floorplans), [floorplans]);
   const active = job?.status === 'queued' || job?.status === 'running';
@@ -118,6 +121,8 @@ export default function App() {
       }
       setSelectedId(current.id);
       setJob(current);
+      setFiles(null);
+      setCreateInputKey((key) => key + 1);
       await refreshJobs();
       setNotice(`Imported ${current.frames.length} JPEG frames${current.ignored_files.length ? `; skipped ${current.ignored_files.length} unsupported/raw files` : ''}`);
     } catch (err) {
@@ -137,6 +142,8 @@ export default function App() {
       const updated = await api<Job>(`/api/jobs/${job.id}/frames`, { method: 'POST', body });
       setJob(updated);
       setAdditionalFiles(null);
+      setAdditionalInputKey((key) => key + 1);
+      await refreshJobs();
       setNotice(`Imported ${updated.frames.length} total JPEG frames${updated.ignored_files.length ? `; skipped ${updated.ignored_files.length} unsupported/raw files` : ''}`);
     } catch (err) {
       setError((err as Error).message);
@@ -183,6 +190,7 @@ export default function App() {
     try {
       const updated = await api<Job>(`/api/jobs/${job.id}/frames`, { method: 'DELETE' });
       setJob(updated);
+      await refreshJobs();
       setNotice('Frames cleared');
     } catch (err) {
       setError((err as Error).message);
@@ -194,7 +202,7 @@ export default function App() {
   async function discoverRooms() {
     setBusy(true);
     setLuminaStatus('');
-    setError('');
+    setLuminaError('');
     try {
       localStorage.setItem('panoforge.lumina', luminaBase);
       setRoomSelection('');
@@ -202,7 +210,7 @@ export default function App() {
       setFloorplans(rows);
       setLuminaStatus(`Found ${flattenRooms(rows).length} rooms in ${rows.length} floorplan${rows.length === 1 ? '' : 's'}`);
     } catch (err) {
-      setError((err as Error).message);
+      setLuminaError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -211,7 +219,7 @@ export default function App() {
   async function uploadToLumina() {
     if (!job) return;
     setBusy(true);
-    setError('');
+    setLuminaError('');
     setLuminaStatus('');
     try {
       const selected = rooms.find((room) => `${room.floorplanId}:${room.roomId}` === roomSelection);
@@ -226,7 +234,7 @@ export default function App() {
       });
       setLuminaStatus(result.attached ? `Attached in Lumina at ${result.url}` : `Uploaded to Lumina at ${result.url || 'media library'}`);
     } catch (err) {
-      setError((err as Error).message);
+      setLuminaError((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -270,7 +278,7 @@ export default function App() {
               </select>
             </label>
             <label className="dropzone">
-              <input type="file" multiple accept=".jpg,.jpeg,.dng,image/jpeg" onChange={(event) => setFiles(event.target.files)} />
+              <input key={createInputKey} type="file" multiple accept=".jpg,.jpeg,.dng,image/jpeg" onChange={(event) => setFiles(event.target.files)} />
               <strong>{files?.length ? `${files.length} files selected` : 'Choose JPEG/DNG frames'}</strong>
               <span>JPEGs are stitched. DNGs are skipped for now; upload the paired JPEGs too.</span>
             </label>
@@ -334,7 +342,7 @@ export default function App() {
                   {!active && (
                     <div className="add-frames">
                       <label>
-                        <input type="file" multiple accept=".jpg,.jpeg,.dng,image/jpeg" onChange={(event) => setAdditionalFiles(event.target.files)} />
+                        <input key={additionalInputKey} type="file" multiple accept=".jpg,.jpeg,.dng,image/jpeg" onChange={(event) => setAdditionalFiles(event.target.files)} />
                         <span>{additionalFiles?.length ? `${additionalFiles.length} selected` : 'Add frames'}</span>
                       </label>
                       <button className="secondary compact" disabled={busy || !additionalFiles?.length} onClick={() => void importAdditionalFrames()}>Import</button>
@@ -396,6 +404,7 @@ export default function App() {
                         setFloorplans([]);
                         setRoomSelection('');
                         setLuminaStatus('');
+                        setLuminaError('');
                       }} placeholder="http://lumina:8000" />
                     </label>
                     <button className="secondary" disabled={busy} onClick={() => void discoverRooms()}>Discover rooms</button>
@@ -414,6 +423,7 @@ export default function App() {
                     </label>
                   )}
                   <button className="primary" disabled={busy} onClick={() => void uploadToLumina()}>Upload panorama to Lumina</button>
+                  {luminaError && <div className="banner error inline">{luminaError}</div>}
                   {luminaStatus && <div className="banner notice inline">{luminaStatus}</div>}
                 </div>
               )}

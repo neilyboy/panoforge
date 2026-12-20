@@ -44,6 +44,7 @@ function shader(gl: WebGLRenderingContext, type: number, source: string) {
 
 export function PanoViewer({ imageUrl, fallbackUrl }: { imageUrl: string; fallbackUrl?: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const viewerRef = useRef<HTMLDivElement | null>(null);
   const glRef = useRef<{
     gl: WebGLRenderingContext;
     uniforms: Record<string, WebGLUniformLocation | null>;
@@ -150,8 +151,21 @@ export function PanoViewer({ imageUrl, fallbackUrl }: { imageUrl: string; fallba
     return () => window.removeEventListener('resize', redraw);
   }, []);
 
+  useEffect(() => {
+    const node = viewerRef.current;
+    if (!node) return undefined;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const factor = event.deltaY > 0 ? 1.08 : 0.92;
+      setCamera((current) => ({ ...current, fov: Math.max(0.35, Math.min(1.65, current.fov * factor)) }));
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
+  }, []);
+
   return (
     <div
+      ref={viewerRef}
       className="pano-viewer"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -170,10 +184,6 @@ export function PanoViewer({ imageUrl, fallbackUrl }: { imageUrl: string; fallba
       }}
       onPointerUp={() => { dragRef.current = null; }}
       onPointerCancel={() => { dragRef.current = null; }}
-      onWheel={(event) => {
-        const factor = event.deltaY > 0 ? 1.08 : 0.92;
-        setCamera((current) => ({ ...current, fov: Math.max(0.35, Math.min(1.65, current.fov * factor)) }));
-      }}
     >
       <canvas ref={canvasRef} className="pano-canvas" />
       {!ready && !loadError && <div className="pano-loading">Loading panorama…</div>}
