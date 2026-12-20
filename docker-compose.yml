@@ -2,7 +2,7 @@ services:
   panoforge:
     build: .
     ports:
-      - "8090:8090"
+      - "${PANOFORGE_BIND:-127.0.0.1}:${PANOFORGE_PORT:-8090}:8090"
     volumes:
       - panoforge-data:/data
     restart: unless-stopped

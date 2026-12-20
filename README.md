@@ -21,7 +21,7 @@ The project is designed around capture setups such as a DJI Osmo Pocket on a rep
 docker compose up --build
 ```
 
-Open <http://localhost:8090>.
+Open <http://localhost:8090>. Compose binds to localhost by default because M1 has no authentication. To share the UI on a trusted LAN, explicitly run `PANOFORGE_BIND=0.0.0.0 docker compose up --build` or place it behind an authenticated reverse proxy.
 
 Data, uploads, intermediates, logs, and finished panoramas are stored in the Docker volume mounted at `/data`.
 
