@@ -155,6 +155,7 @@ export function PanoViewer({ imageUrl, fallbackUrl }: { imageUrl: string; fallba
     const node = viewerRef.current;
     if (!node) return undefined;
     const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) return;
       event.preventDefault();
       const factor = event.deltaY > 0 ? 1.08 : 0.92;
       setCamera((current) => ({ ...current, fov: Math.max(0.35, Math.min(1.65, current.fov * factor)) }));
