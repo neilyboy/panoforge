@@ -1,0 +1,13 @@
+services:
+  panoforge:
+    build: .
+    ports:
+      - "${PANOFORGE_BIND:-127.0.0.1}:${PANOFORGE_PORT:-8090}:8090"
+    environment:
+      PANOFORGE_LUMINA_HOSTS: ${PANOFORGE_LUMINA_HOSTS:-}
+    volumes:
+      - panoforge-data:/data
+    restart: unless-stopped
+
+volumes:
+  panoforge-data:
